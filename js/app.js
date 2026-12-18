@@ -377,6 +377,12 @@
     $('trip-form').addEventListener('submit', function (e) {
       e.preventDefault();
       solveNow();
+      if (window.matchMedia && window.matchMedia('(max-width: 1080px)').matches) {
+        setTimeout(function () {
+          const panel = $('result-panel');
+          if (panel && panel.scrollIntoView) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 60);
+      }
     });
 
     $('btn-add-leg').addEventListener('click', function () {
@@ -1080,13 +1086,13 @@
     return '<tr>' +
       '<td class="car-cell"><strong>' + esc(v.series) + '</strong><span>' + esc(v.brand) + (v.class ? ' · ' + esc(v.class) : '') + '</span></td>' +
       '<td class="trim-cell">' + esc(v.trim) + '</td>' +
-      '<td><span class="type-tag ' + v.type + '">' + type + '</span></td>' +
-      '<td class="num">' + fmt(v.batteryKwh, 1) + '</td>' +
-      '<td class="num">' + rangeLabel + '</td>' +
-      '<td class="num">' + fmt(v.fuelDepleted, 2) + '<em>' + esc(basis) + '</em></td>' +
-      '<td class="num">' + fmt(v.fuelHoldEst, 1) + '<em>估算</em></td>' +
-      '<td class="num">' + (v.priceWan ? fmt(v.priceWan, 2) : '—') + '</td>' +
-      '<td><button type="button" class="use-btn" data-use-id="' + esc(v.id) + '">选用</button>' +
+      '<td class="type-cell" data-label="类型"><span class="type-tag ' + v.type + '">' + type + '</span></td>' +
+      '<td class="num" data-label="电池 kWh">' + fmt(v.batteryKwh, 1) + '</td>' +
+      '<td class="num" data-label="纯电续航 km">' + rangeLabel + '</td>' +
+      '<td class="num" data-label="亏电油耗 L/100km">' + fmt(v.fuelDepleted, 2) + '<em>' + esc(basis) + '</em></td>' +
+      '<td class="num" data-label="保电油耗 L/100km（估）">' + fmt(v.fuelHoldEst, 1) + '<em>估算</em></td>' +
+      '<td class="num" data-label="指导价 万元">' + (v.priceWan ? fmt(v.priceWan, 2) : '—') + '</td>' +
+      '<td class="actions-cell"><button type="button" class="use-btn" data-use-id="' + esc(v.id) + '">选用</button>' +
         '<a class="src-link" href="' + esc(v.sourceUrl) + '" target="_blank" rel="noopener" title="查看汽车之家原始配置页">↗</a></td>' +
     '</tr>';
   }

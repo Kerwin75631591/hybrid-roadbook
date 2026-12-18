@@ -1,5 +1,5 @@
 /* 混动路书 · 离线缓存 Service Worker */
-const CACHE = 'roadbook-v1.0.0';
+const CACHE = 'roadbook-v1.0.1';
 const ASSETS = [
   './',
   './index.html',

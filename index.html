@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>混动路书 · 增程 / 插混长途补能规划</title>
+  <meta name="description" content="给增程、插混车主的长途路书：按车型、气温和路程，逐段建议纯电、智能保电或保电，并规划充电与加油时机。离线可用。">
+  <meta name="theme-color" content="#f4f2ea">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#planner" data-view-link="planner" aria-label="混动路书 首页">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none">
+            <rect width="48" height="48" rx="15" fill="currentColor"/>
+            <path d="M11 37c8.4 0 9.4-5.3 10.3-10.7C22.4 20.4 25.3 14.7 37 12" stroke="#f8f4e8" stroke-width="2.7" stroke-linecap="round" stroke-dasharray="1 6.2"/>
+            <circle cx="12" cy="37" r="3.6" fill="#f8f4e8"/>
+            <path d="M35.7 10.5 29.8 16l6.5 4.2 4-4.7-4.6-5Z" fill="#f4b35a"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>混动路书</strong>
+          <small>HYBRID ROADBOOK</small>
+        </span>
+      </a>
+
+      <nav class="tabs" role="tablist" aria-label="主导航">
+        <button class="tab-btn is-active" type="button" role="tab" aria-selected="true" aria-controls="view-planner" data-view="planner">行程规划</button>
+        <button class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="view-garage" data-view="garage">车型库</button>
+        <button class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="view-calib" data-view="calib">手动校准</button>
+        <button class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="view-about" data-view="about">怎么算的</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <!-- ============ 行程规划 ============ -->
+    <section id="view-planner" class="view is-active" role="tabpanel" aria-label="行程规划">
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="pulse-dot"></span> 增程 · 插混 · 长途</p>
+          <h1>把充电计划，<br><span class="ink-accent">写进路书。</span></h1>
+          <p class="hero-lede">选车、填路程与气温，得到逐段的纯电、智能保电或强制保电建议；把充电和加油的时机一起算清。</p>
+          <p class="hero-meta" id="hero-stats">正在读取车型库…</p>
+        </div>
+        <div class="hero-side">
+          <div class="hero-note">
+            <span class="hero-note-k">本工具回答三个问题</span>
+            <ol>
+              <li>这段路该用油还是用电？</li>
+              <li>到酒店/服务区要充多少？</li>
+              <li>按气温开空调，能耗会多多少？</li>
+            </ol>
+          </div>
+          <div class="hero-actions">
+            <button type="button" class="btn primary-soft" id="btn-load-sample">载入示例行程</button>
+            <button type="button" class="btn ghost" id="btn-reset-trip">清空重填</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="planner-grid">
+        <form id="trip-form" class="stack form-stack" novalidate>
+          <!-- 1 选车 -->
+          <section class="card card-pad">
+            <div class="card-head">
+              <div class="step-title"><span class="step-kicker">01</span><h2>选择你的车</h2></div>
+              <button type="button" class="link-btn" data-view-link="garage">去车型库搜索 →</button>
+            </div>
+            <div class="field-grid cols-3">
+              <label class="field"><span>品牌 / 厂商</span><select id="f-brand" autocomplete="off"></select></label>
+              <label class="field"><span>车系</span><select id="f-series" autocomplete="off"></select></label>
+              <label class="field"><span>版本</span><select id="f-trim" autocomplete="off"></select></label>
+            </div>
+            <div id="car-summary" class="car-summary"></div>
+          </section>
+
+          <!-- 2 条件 -->
+          <section class="card card-pad">
+            <div class="card-head">
+              <div class="step-title"><span class="step-kicker">02</span><h2>出发条件</h2></div>
+              <span class="small-note">带 * 的可直接改</span>
+            </div>
+            <div class="field-grid cols-4">
+              <label class="field span-2"><span>路书名称</span><input type="text" id="f-name" maxlength="40" placeholder="给这次旅行起个名字"></label>
+              <label class="field"><span>出发电量 SOC（%）</span><input type="number" id="f-soc" min="1" max="100" step="1" inputmode="decimal"></label>
+              <label class="field"><span>出发油量（L）</span><input type="number" id="f-fuel" min="0" max="200" step="1" inputmode="decimal"></label>
+            </div>
+            <div class="field-grid cols-4">
+              <label class="field"><span>全程气温（℃）</span><input type="number" id="f-temp" min="-40" max="55" step="1" inputmode="decimal"></label>
+              <label class="field"><span>空调策略</span>
+                <select id="f-ac">
+                  <option value="auto">自动（按气温判断）</option>
+                  <option value="off">全程关闭</option>
+                  <option value="cool">强制制冷</option>
+                  <option value="heat">强制制热</option>
+                </select>
+              </label>
+              <label class="field"><span>油价（元/L）</span><input type="number" id="f-gasp" min="0.1" max="30" step="0.1" inputmode="decimal"></label>
+              <label class="field"><span>驾驶风格</span>
+                <select id="f-style">
+                  <option value="eco">温和（省）</option>
+                  <option value="normal">标准</option>
+                  <option value="sport">激烈</option>
+                </select>
+              </label>
+            </div>
+            <p id="ac-advice" class="advice-line"></p>
+            <div class="field-grid cols-4 restore-row">
+              <label class="field"><span>到站补电价（元/kWh）</span><input type="number" id="f-restore" min="0" max="10" step="0.05" inputmode="decimal"></label>
+              <p class="span-3 restore-hint"><strong>费用口径：</strong>以终点油量、电量恢复到出发时为准。油费＝全程耗油 × 油价；电费＝途中充电费 ＋ 到站后把电量补回出发 SOC 的补电费（按这个电价、慢充 10% 损耗）。到站电量高于出发值时，多出的电量按同价折回。</p>
+            </div>
+            <details class="advanced">
+              <summary>高级参数<span class="summary-hint">SOC 下限、充电上限、空调阈值、行车充电、末端纯电</span></summary>
+              <div class="field-grid cols-4">
+                <label class="field"><span>安全 SOC 下限（%）</span><input type="number" id="f-floor" min="1" max="95" step="1" inputmode="decimal"></label>
+                <label class="field"><span>充电上限（%）</span><input type="number" id="f-cap" min="2" max="100" step="1" inputmode="decimal"></label>
+                <label class="field"><span>自动制冷阈值（℃）</span><input type="number" id="f-coolt" min="15" max="45" step="1" inputmode="decimal"></label>
+                <label class="field"><span>自动制热阈值（℃）</span><input type="number" id="f-heatt" min="-20" max="25" step="1" inputmode="decimal"></label>
+              </div>
+              <div class="field-grid cols-2">
+                <label class="field"><span>充电时间价值（元/小时）</span><input type="number" id="f-tval" min="0" max="1000" step="5" inputmode="decimal"></label>
+                <label class="check-field"><input type="checkbox" id="f-allowcharge"><span>允许用油行车充电（强制保电） — 通常不划算，只用于要给末端硬留电的特殊场景</span></label>
+                <label class="check-field"><input type="checkbox" id="f-endev"><span>最后一段尽量纯电 — 可能略贵，换静音/动力/体验；不可行时会自动按成本最优重算并提示</span></label>
+              </div>
+            </details>
+          </section>
+
+          <!-- 3 分段 -->
+          <section class="card card-pad">
+            <div class="card-head">
+              <div class="step-title"><span class="step-kicker">03</span><h2>路书分段</h2></div>
+              <span id="leg-total" class="small-note"></span>
+            </div>
+            <p class="hint">按天或按「到站充电点」拆段；把一天拆成高速段与市区段，电量分配会更准。到酒店/服务区能充电，就勾选「到站可充电」。</p>
+            <div id="legs" class="legs"></div>
+            <div class="leg-actions">
+              <button type="button" class="btn dashed" id="btn-add-leg">＋ 添加一段</button>
+              <span class="hint">小提示：每段可单独设置气温；留空则用全程气温。</span>
+            </div>
+          </section>
+
+          <div class="form-actions">
+            <button type="submit" class="btn primary big" id="btn-solve">生成规划方案</button>
+            <button type="button" class="btn ghost" id="btn-save-trip">保存路书</button>
+            <button type="button" class="btn ghost" id="btn-export-trip">导出 JSON</button>
+          </div>
+          <div class="saved-bar">
+            <span class="small-note">已存路书</span>
+            <select id="saved-select" aria-label="已保存的路书"><option value="">— 暂无 —</option></select>
+            <button type="button" class="link-btn" id="btn-open-saved">打开</button>
+            <button type="button" class="link-btn danger-link" id="btn-delete-saved">删除</button>
+          </div>
+        </form>
+
+        <aside id="result-panel" class="result-panel" aria-live="polite"></aside>
+      </div>
+    </section>
+
+    <!-- ============ 车型库 ============ -->
+    <section id="view-garage" class="view" role="tabpanel" aria-label="车型库" hidden>
+      <div class="page-head">
+        <p class="eyebrow"><span class="pulse-dot"></span> 车型库</p>
+        <h1>中国大陆常见增程 / 插混车型</h1>
+        <p class="page-lede">电池容量来自厂商配置，亏电油耗取官方「最低荷电状态油耗」；「保电油耗」是模型估算值，可手动校准覆盖。</p>
+        <div class="stat-chips" id="garage-stats"></div>
+      </div>
+      <section class="card card-pad garage-toolbar">
+        <div class="field-grid cols-4">
+          <label class="field span-2"><span>搜索</span><input type="search" id="gq" placeholder="品牌 / 车系 / 版本，例如 宋PLUS、L7、M7" autocomplete="off"></label>
+          <label class="field"><span>能源类型</span>
+            <select id="g-type"><option value="">全部</option><option value="PHEV">插电混动（PHEV）</option><option value="EREV">增程（EREV）</option></select>
+          </label>
+          <label class="field"><span>厂商</span><select id="g-brand"><option value="">全部厂商</option></select></label>
+        </div>
+        <div class="field-grid cols-3">
+          <label class="field"><span>级别</span><select id="g-class"><option value="">全部级别</option></select></label>
+          <label class="field"><span>排序</span>
+            <select id="g-sort">
+              <option value="brand">厂商 → 车系</option>
+              <option value="price">指导价从低到高</option>
+              <option value="battery">电池容量从大到小</option>
+              <option value="fuel">亏电油耗从低到高</option>
+            </select>
+          </label>
+          <div class="garage-tip"><span class="small-note">点「选用」把车带到行程规划；点参数名旁边的 ↗ 看原始配置页。</span></div>
+        </div>
+      </section>
+      <div class="garage-count-row"><span id="garage-count" class="small-note"></span></div>
+      <div class="table-wrap card">
+        <table class="data-table" id="garage-table">
+          <thead>
+            <tr>
+              <th>品牌 / 车系</th>
+              <th>版本</th>
+              <th>类型</th>
+              <th class="num">电池 kWh</th>
+              <th class="num">纯电 CLTC km</th>
+              <th class="num">亏电油耗 L</th>
+              <th class="num">保电油耗 L（估）</th>
+              <th class="num">指导价 万</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="garage-rows"></tbody>
+        </table>
+        <div class="garage-empty" id="garage-empty" hidden>没有匹配的车型。试试更短的关键词或清空筛选。</div>
+      </div>
+      <div class="load-more-row"><button type="button" class="btn ghost" id="garage-more" hidden>加载更多</button></div>
+      <p class="footnote">口径：亏电油耗显示各版本配置页的「最低荷电状态油耗(L/100km)」及检测口径（WLTC / CLTC / NEDC / 未标注）——只做跨车对比时请优先选同为 WLTC 的数值。保电油耗 = 亏电 × 1.05（插混）/ × 1.10（增程）的工程估算，不是厂家公告数据。电池容量为电池能量（kWh），非可用容量。纯电续航优先 CLTC；缺失时用 WLTC 或官方电耗推算并标注。</p>
+    </section>
+
+    <!-- ============ 手动校准 ============ -->
+    <section id="view-calib" class="view" role="tabpanel" aria-label="手动校准" hidden>
+      <div class="page-head">
+        <p class="eyebrow"><span class="pulse-dot"></span> 手动校准</p>
+        <h1>让估算长成「你的车」</h1>
+        <p class="page-lede">官方油耗是实验室工况。你开出来的电耗、亏电油耗和保电油耗，才是规划该用的数。校准只保存在这台设备上。</p>
+      </div>
+      <div class="calib-grid">
+        <section class="card card-pad">
+          <div class="card-head">
+            <div class="step-title"><span class="step-kicker">当前</span><h2>车型基准</h2></div>
+            <button type="button" class="link-btn" data-view-link="planner">回行程 →</button>
+          </div>
+          <h3 id="cal-vehicle-name" class="cal-vehicle">—</h3>
+          <div class="cal-base" id="cal-base-row"></div>
+          <div class="field-grid cols-1">
+            <label class="field"><span>我的纯电电耗（kWh/100km）<em id="cal-ph-ev"></em></span><input type="number" id="cal-ev" step="0.1" min="1" max="80" inputmode="decimal"></label>
+            <label class="field"><span>我的亏电油耗（L/100km）<em id="cal-ph-dep"></em></span><input type="number" id="cal-fuel" step="0.1" min="0.1" max="40" inputmode="decimal"></label>
+            <label class="field"><span>我的保电油耗（L/100km）<em id="cal-ph-hold"></em></span><input type="number" id="cal-hold" step="0.1" min="0.1" max="40" inputmode="decimal"></label>
+            <label class="field"><span>备注（例如「2026 冬 · 高速 120」）</span><input type="text" id="cal-note" maxlength="60" placeholder="可选"></label>
+          </div>
+          <div class="inline-actions">
+            <button type="button" class="btn primary" id="btn-cal-save">保存我的校准</button>
+            <button type="button" class="btn ghost" id="btn-cal-reset">恢复官方/估算值</button>
+          </div>
+          <p class="hint" id="cal-summary"></p>
+        </section>
+
+        <section class="card card-pad">
+          <div class="card-head">
+            <div class="step-title"><span class="step-kicker">换算</span><h2>一次实测，换成百公里</h2></div>
+          </div>
+          <p class="hint">加油跳枪 / 充电账单 / 车机行程里的数据都可以。填两项就能换算；「充电量」建议填充进电池的电量，若填的是电表电量，会高估约 6–10%。</p>
+          <div class="field-grid cols-3">
+            <label class="field"><span>实测里程 km</span><input type="number" id="calc-distance" step="1" min="1" inputmode="decimal"></label>
+            <label class="field"><span>加油量 L</span><input type="number" id="calc-fuel" step="0.01" min="0" inputmode="decimal"></label>
+            <label class="field"><span>充电量 kWh</span><input type="number" id="calc-kwh" step="0.01" min="0" inputmode="decimal"></label>
+          </div>
+          <div class="inline-actions">
+            <button type="button" class="btn primary-soft" id="btn-calc">换算</button>
+            <span class="small-note" id="calc-result">—</span>
+          </div>
+          <div class="callout">
+            <strong>小技巧：</strong>想单独测「亏电油耗」，先让电量降到安全下限，然后把 SOC 设为「强制保电」跑一段高速；想测「保电油耗」，保持 SOC 目标不变跑 100 km 以上，用加油量 ÷ 里程 × 100。一次行程混用了电和油，不能直接当作亏电油耗。
+          </div>
+        </section>
+      </div>
+      <section class="card card-pad">
+        <div class="card-head"><div class="step-title"><span class="step-kicker">清单</span><h2>已校准的车</h2></div></div>
+        <div class="calib-list" id="calib-list"></div>
+      </section>
+    </section>
+
+    <!-- ============ 怎么算的 ============ -->
+    <section id="view-about" class="view" role="tabpanel" aria-label="怎么算的" hidden>
+      <div class="page-head">
+        <p class="eyebrow"><span class="pulse-dot"></span> 方法、边界与名词</p>
+        <h1>不是玄学，也不是厂家承诺</h1>
+        <p class="page-lede">这是一个透明的工程近似模型。下面把数据从哪里来、每一步怎么算、哪些没算，讲清楚。</p>
+      </div>
+      <div class="glossary card card-pad" aria-label="名词速查">
+        <span><b>SOC</b> State of Charge，电池荷电状态</span>
+        <span><b>PHEV</b> Plug-in Hybrid Electric Vehicle，插电式混合动力汽车</span>
+        <span><b>EREV</b> Extended-Range Electric Vehicle，增程式电动车</span>
+        <span><b>WLTC</b> Worldwide Harmonized Light Vehicles Test Cycle，全球统一轻型车辆测试循环</span>
+        <span><b>CLTC</b> China Light-duty Vehicle Test Cycle，中国轻型汽车行驶工况</span>
+        <span><b>NEDC</b> New European Driving Cycle，新欧洲驾驶循环</span>
+      </div>
+      <div class="about-grid">
+        <article class="card card-pad">
+          <h2><span class="num-badge">01</span>车型数据</h2>
+          <ul class="clean-list">
+            <li><strong>电池容量</strong>：配置页的「电池能量(kWh)」，是厂商标称的总电量，不等于能用的窗口。</li>
+            <li><strong>亏电油耗</strong>：配置页的「最低荷电状态油耗(L/100km)」，也就是满油、低电量下跑出来的官方油耗。多数是 WLTC；少数只有 CLTC、NEDC 或未标注——表里逐行标出口径。</li>
+            <li><strong>纯电电耗</strong>：配置页的「百公里耗电量(kWh/100km)」；缺失的版本用「电池能量 ÷ 纯电续航」估算，并标成 estimated。</li>
+            <li><strong>保电油耗</strong>：没有国标公告。默认取「亏电 × 1.05（插混）/ × 1.10（增程）」作为电量保持工况的工程估计；可行后请用「手动校准」改成你的实测值。</li>
+          </ul>
+          <p class="footnote">数据日期 2026-12-18。共 296 个车系、1,538 个在售/近期版本，来自汽车之家配置页；原始配置链接在每台车的「查看配置页 ↗」。只做个人规划参考。</p>
+        </article>
+        <article class="card card-pad">
+          <h2><span class="num-badge">02</span>气温 → 空调 → 能耗</h2>
+          <ul class="clean-list">
+            <li><strong>自动判断</strong>：气温 ≥ 28℃ 自动制冷，≤ 12℃ 自动制热，中间建议关空调通风（阈值可在高级参数里改，也可全程关/强制开）。</li>
+            <li><strong>空调附加电耗</strong> = 平均功率 × 行驶小时 ÷ 里程 × 100。PTC 暖风平均功率随温度取 4.0 / 3.0 / 1.5 / 0.5 kW（对应 -20 / -10 / 0 / 10℃）；冷风 30℃ 约 0.8 kW、35℃ 约 1.2 kW；再按车型体量缩放。</li>
+            <li><strong>电池温度折损（不含座舱空调）</strong>：-20℃ 约 +45%，-10℃ 约 +22%，0℃ 约 +11%，10℃ 约 +7%，20℃ 为 1.0；35℃ 约 +5%。与空调叠加后，45 km/h 下接近公开冬测的「全车含空调」口径：-10℃ 约 1.7 倍、0℃ 约 1.33 倍、30℃ 约 1.09 倍。</li>
+            <li><strong>用油时</strong>：制热优先算发动机余热，只计 40% 的空调电耗；制冷计 85%。插混/增程冬季亏电油耗的温度系数：0℃ 1.03、-10℃ 1.08、-20℃ 1.15（公开冬测两温区差值的折中，弱于纯电的跌幅）。</li>
+          </ul>
+        </article>
+        <article class="card card-pad">
+          <h2><span class="num-badge">03</span>速度修正</h2>
+          <p class="body-text">官方综合油耗/电耗的平均车速约 30–45 km/h。长途高速时，两者都会明显上升。模型用每段的「里程 ÷ 行驶小时」得到平均车速，再做分段线性修正：</p>
+          <div class="mini-table-wrap"><table class="mini-table"><thead><tr><th>均速 km/h</th><th>45</th><th>60</th><th>90</th><th>110</th><th>120</th><th>140</th></tr></thead>
+            <tbody><tr><td>电耗倍率（对 CLTC）</td><td>1.03</td><td>1.08</td><td>1.22</td><td>1.38</td><td>1.50</td><td>1.68</td></tr><tr><td>油耗倍率基准（对 WLTC）</td><td>1.00</td><td>1.05</td><td>1.15</td><td>1.30</td><td>1.60</td><td>1.90</td></tr></tbody></table></div>
+          <p class="footnote">120 km/h 的 1.6 来自 2024 年汽车之家十款混动 SUV 横评（实测 / 官方 WLTC 为 1.45–1.84，均值约 1.69）；只对 SUV 有直接证据。模型对油耗倍率「超出 1 的部分」按车型缩放：增程 ×0.85、插混 SUV/MPV/皮卡 ×1.12、插混轿车 ×0.92。驾驶风格再乘：温和 ×0.93/0.92，激烈 ×1.12/1.18（电/油）。这些是可被校准覆盖的经验曲线，不是厂家公告。</p>
+        </article>
+        <article class="card card-pad">
+          <h2><span class="num-badge">04</span>怎么决定「哪里用电」</h2>
+          <p class="body-text">把每段路的 SOC 当成状态（1% 一格），用动态规划找「总花费最小」的走法。每一步都在比较：</p>
+          <ul class="clean-list">
+            <li>把 1 kWh 电池用在某一段，能替代多少升油（由该段的电耗与保电油耗之比决定）；</li>
+            <li>在某个能充电的节点，充 1 kWh 要花多少钱、要等多久（时间价值）；</li>
+            <li>在低速段留给电机用，是否比高速段更省油；低 SOC 只加一个很小的保守惩罚（SOC 低于 15% 时每低 1% 加 0.3%，最多 +3%；证据弱，默认几乎不触发）。</li>
+            <li>到站时如果电量低于出发 SOC，要按「到站补电价」把差额补回来；高于出发则按同价折回。这样不会把出发时电池里的电当成免费。</li>
+          </ul>
+          <p class="body-text">所以「前段智能保电、末端纯电」不是写死的规则，而是当它更省钱时，优化会自然把你推到这条路上。如果某段充了便宜的电，模型也可能建议你早用、早补。想要「最后一段一定纯电」的体验，可以在高级参数勾选「最后一段尽量纯电」——模型会把它当约束重算，并告诉你多花多少钱；不可行时会自动退回成本最优并提示。</p>
+        </article>
+        <article class="card card-pad">
+          <h2><span class="num-badge">05</span>充电与加油</h2>
+          <ul class="clean-list">
+            <li><strong>充电损耗</strong>：家充/慢充默认 10%，公共快充 8%；按「充进电池的电量 ÷ (1−损耗)」算电网账单和充电时间。</li>
+            <li><strong>充电上限</strong>：默认 85%（可改）；优化不充过这个值；每段终点只安排一次充电。</li>
+            <li><strong>时间成本</strong>：充电量 ÷ 功率 × 元/小时。默认 0；设 30–60 元/h 可过滤掉「省 5 块钱、等 40 分钟」的方案。过夜酒店慢充不额外占用行程时，把它留作 0 更合适。</li>
+            <li><strong>加油</strong>：油箱 15%（最多 8 L）作为余量；若剩余油不够下一段，会在你到达的节点给出「加约 X L」建议。油价全行程统一输入。</li>
+            <li><strong>费用口径</strong>：以终点油量、电量恢复到出发时为准。<b>油费</b>＝全程耗油 × 油价；<b>电费</b>＝途中充电费 ＋ 到站补回出发 SOC 的补电费（默认按 ¥0.55/kWh、慢充 10% 损耗；可在出发条件改）。到站电量高于出发时，多出的电量按同价折回。</li>
+            <li><strong>行车充电</strong>：默认关闭——油发电约合 2.6–3.0 元/kWh，远贵于家充。高级参数可打开，用于给末端硬留电等特殊场景。</li>
+          </ul>
+        </article>
+        <article class="card card-pad warn-card">
+          <h2><span class="num-badge">!</span>没算的，和请务必遵守的</h2>
+          <ul class="clean-list">
+            <li>没算：海拔爬升、逆风、载重、轮胎、雨天、堵车、充电桩排队/占位费/故障、充电功率曲线、电池老化、可用容量窗口、发动机直驱效率差异。</li>
+            <li>不知道你车上具体菜单长什么样：不同品牌的「智能保电 / 强制保电 / 纯电优先 / 燃油优先」命名和可设范围不同。以随车手册为准；本工具给的是目标 SOC 和建议，不是直接写车辆控制器的指令。</li>
+            <li>这是规划参考，不是安全建议。请让副驾或停车后设置，不要边开车边操作手机。最终以车辆实时表显、导航路况和实际补能条件为准。</li>
+          </ul>
+        </article>
+      </div>
+      <section class="card card-pad about-footer">
+        <h2>关于数据与路线</h2>
+        <p class="body-text">本原型是<b>独立、离线可用</b>的网页应用（PWA）。之所以不做高德/百度主 App 插件：公开渠道没有向个人开发者开放的「向主 App 路线注入策略」入口；可行的是用两家的开放 API / SDK 做自己的地图页，再通过 URI 把导航交回主 App。调研详见 <a href="docs/平台接入可行性报告.md" target="_blank" rel="noopener">《平台接入可行性报告》</a> 与 <a href="docs/数据与算法说明.md" target="_blank" rel="noopener">《数据与算法说明》</a>。下一步的接入方案、原型运行方式与已知边界也写在这些文档及 README 里。</p>
+      </section>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>混动路书 v0.1 · 本地离线原型</span>
+      <span>车型数据：汽车之家配置页（2026-12-18）</span>
+      <span>只做规划参考，请以实车与手册为准</span>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/vehicles.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
